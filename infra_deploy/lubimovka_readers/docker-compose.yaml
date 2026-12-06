@@ -1,16 +1,31 @@
-    services:
-      lubimovka-readers:
-        image: ghcr.io/alytidae/lubimovka-readers:latest
-        container_name: lubimovka_readers
-        restart: always
-        volumes:
-          - ./data/db.sqlite3:/app/db.sqlite3
-          - ./secrets/google.json:/app/google.json
-          - ./static_content:/app/staticfiles
-        env_file:
-          - .env
-        networks:
-          - readers_network
+services:
+  lubimovka-readers:
+    image: ghcr.io/alytidae/lubimovka-readers:latest
+    container_name: lubimovka_readers
+    restart: always
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db-readers
+      DB_PORT: 5432
     networks:
-      readers_network:
-        name: readers_network
+      - readers_network
+    depends_on:
+      - db
+  db-readers:
+    image: postgres:15-alpine
+    container_name: lubimovka_readers_db
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${DB_NAME:-lubimovka_db}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    networks:
+      - readers_network
+networks:
+  readers_network:
+    name: readers_network
+volumes:
+  postgres_data:
